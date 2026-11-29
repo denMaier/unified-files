@@ -1,0 +1,108 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      pr: ${{ steps.release.outputs.pr }}
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_BOT_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_KEY }}
+      - id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ steps.token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: control/go.mod
+          cache-dependency-path: control/go.sum
+      - run: go test -race ./... && go vet ./...
+        working-directory: control
+      - name: Build Linux release archives
+        run: |
+          mkdir dist
+          for arch in amd64 arm64; do
+            package="unified-files-${TAG}-linux-${arch}"
+            mkdir "$package"
+            (cd control && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -o "../$package/control" .)
+            cp -R LICENSE third_party "$package/"
+            tar -czf "dist/$package.tar.gz" "$package"
+          done
+          (cd dist && sha256sum ./*.tar.gz > SHA256SUMS)
+        env:
+          TAG: ${{ needs.release-please.outputs.tag }}
+      - name: Publish the draft release
+        run: |
+          gh release upload "$TAG" dist/* --clobber
+          gh release edit "$TAG" --draft=false --latest
+        env:
+          TAG: ${{ needs.release-please.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+
+  automerge:
+    needs: release-please
+    if: needs.release-please.outputs.pr != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check for a dependency-only release
+        id: changes
+        run: |
+          if ! last=$(git describe --tags --abbrev=0 --match 'v*'); then
+            echo "The first release needs review."
+            exit 0
+          fi
+          subjects=$(git log "$last"..HEAD --format=%s)
+          other=$(printf '%s\n' "$subjects" |
+            grep -vE '^(fix\(deps\)|ci|chore|docs|test|build|style|refactor)(\([^)]*\))?: ' || true)
+          if [ -n "$other" ] || ! grep -q '^fix(deps): ' <<< "$subjects"; then
+            echo "This release needs review."
+            exit 0
+          fi
+          echo "automerge=true" >> "$GITHUB_OUTPUT"
+      - id: token
+        if: steps.changes.outputs.automerge == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RELEASE_BOT_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_KEY }}
+      - if: steps.changes.outputs.automerge == 'true'
+        run: gh pr merge --auto --squash "$PR"
+        env:
+          PR: ${{ fromJSON(needs.release-please.outputs.pr).number }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}

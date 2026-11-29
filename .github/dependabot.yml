@@ -1,0 +1,30 @@
+version: 2
+updates:
+  # "fix(deps)" makes a dependency update a patch release.
+  - package-ecosystem: gomod
+    directory: /control
+    schedule:
+      interval: weekly
+    # A week's minor and patch updates come as one PR (and at most one
+    # release); major updates stay separate and wait for review.
+    groups:
+      go:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: fix
+      include: scope
+  # CI-only changes ship nothing, so "ci(deps)" makes no release.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # A week's minor and patch updates come as one PR (and at most one
+    # release); major updates stay separate and wait for review.
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci
+      include: scope
