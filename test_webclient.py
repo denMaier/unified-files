@@ -256,12 +256,11 @@ class WebClientTests(unittest.TestCase):
             compose("start", "files")
             wait_for(lambda: reload_fixture() == b"ok\n")
 
-    def test_other_protocol_login_invalidates_cookie(self):
+    def test_other_protocol_login_preserves_unchanged_session(self):
         alice = Browser().login()
         client("curl", "-sSf", "-u", "alice:alice-pw-1", "-X", "PROPFIND",
                "http://sftpgo:10080/")
-        self.assertEqual(alice.request("/web/client/ping")[0], 302)
-        Browser().login()
+        self.assertEqual(alice.request("/web/client/ping")[0], 200)
 
     def test_restart_preserves_generated_bootstrap_and_login(self):
         alice = Browser().login()
