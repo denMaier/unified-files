@@ -1,0 +1,10 @@
+{
+  "users": {
+    "alice": {"password": "alice-pw-1"},
+    "bob":   {"password": "bob-pw-1"}
+  },
+  "folders": {
+    "team":          {"grants": {"alice": "rw", "bob": "ro"}},
+    "alice-private": {"grants": {"alice": "rw"}}
+  }
+}

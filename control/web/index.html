@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Unified Files · Administration</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3Z"/><path d="M3 11h18"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6m4-13 5 5-5 5M9 12h11"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
+</svg>
+<section id="login-view" class="login-view" hidden>
+  <div class="login-brand"><span class="brand-mark"><svg class="icon"><use href="#i-folder"/></svg></span><span>Unified<span class="brand-light">Files</span></span></div>
+  <div class="login-card">
+    <div class="login-heading"><h1>Sign in</h1><p>Access your administration console</p></div>
+    <p id="login-error" class="form-error" role="alert" hidden></p>
+    <a id="oidc-login" class="button primary login-submit" href="/auth/login" hidden>Sign in with Pocket ID <svg class="icon"><use href="#i-arrow"/></svg></a>
+    <form id="login-form" hidden>
+      <label for="username">Username</label><input id="username" name="username" autocomplete="username" required autofocus maxlength="128">
+      <label for="password">Password</label><div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024"><button id="password-toggle" class="icon-button" type="button" aria-label="Show password" aria-pressed="false"><svg class="icon"><use href="#i-eye"/></svg></button></div>
+      <button id="login-submit" class="button primary login-submit" type="submit">Sign in <svg class="icon"><use href="#i-arrow"/></svg></button>
+    </form>
+    <div class="login-note"><svg class="icon"><use href="#i-shield"/></svg> Administrator access</div>
+  </div>
+  <p class="login-footer"><a href="https://github.com/denMaier/unified-files">Unified Files source</a> <span aria-hidden="true">·</span> <a href="https://github.com/drakkan/sftpgo/tree/v2.7.6">SFTPGo v2.7.6 source</a> by Nicola Murino and contributors</p>
+</section>
+<div id="app-view" class="app-layout" hidden>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+  <button id="sidebar-backdrop" class="sidebar-backdrop" aria-label="Close navigation" tabindex="-1"></button>
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <a class="brand" href="#overview" aria-label="Unified Files overview"><span class="brand-mark"><svg class="icon"><use href="#i-folder"/></svg></span><span>Unified<span class="brand-light">Files</span></span></a>
+    <div class="workspace-label">ADMINISTRATION</div>
+    <nav>
+      <a class="nav-link" href="#overview" data-view="overview"><svg class="icon"><use href="#i-grid"/></svg><span>Overview</span></a>
+      <a class="nav-link" href="#users" data-view="users"><svg class="icon"><use href="#i-users"/></svg><span>Users</span><span id="nav-user-count" class="nav-count">—</span></a>
+      <a class="nav-link" href="#folders" data-view="folders"><svg class="icon"><use href="#i-folder"/></svg><span>Shared folders</span><span id="nav-folder-count" class="nav-count">—</span></a>
+      <a class="nav-link" href="#access" data-view="access"><svg class="icon"><use href="#i-shield"/></svg><span>Access permissions</span></a>
+    </nav>
+    <div class="sidebar-footer"><div class="sidebar-footer-icon"><svg class="icon"><use href="#i-lock"/></svg></div><div><strong id="sidebar-mode">Read-only preview</strong><p>Validation environment</p></div></div>
+  </aside>
+  <div class="main-column">
+    <header class="topbar">
+      <div class="topbar-left"><button id="menu-toggle" class="icon-button mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button><span class="topbar-context">Administration</span><span class="topbar-divider">/</span><span id="topbar-page">Users</span></div>
+      <div class="topbar-actions"><button id="theme-toggle" class="icon-button" aria-label="Switch to dark theme"><svg class="icon"><use href="#i-sun"/></svg></button><span class="topbar-rule"></span><div class="account"><span class="avatar avatar-small" id="account-avatar">A</span><span id="account-name">admin</span></div><button id="logout" class="icon-button" aria-label="Sign out" title="Sign out"><svg class="icon"><use href="#i-exit"/></svg></button></div>
+    </header>
+    <main id="main-content" tabindex="-1">
+      <div class="page-heading"><div><div class="eyebrow">CONTROL PANEL</div><h1 id="page-title">Users</h1><p id="page-description">Users and their access to shared folders.</p></div><button id="refresh" class="button secondary"><svg class="icon"><use href="#i-refresh"/></svg><span>Refresh</span></button></div>
+      <div id="page-error" class="notice error-notice" role="alert" hidden></div>
+      <div id="mode-notice" class="notice preview-notice"><svg class="icon"><use href="#i-info"/></svg><div><strong id="mode-title">Read-only preview</strong><span id="mode-description">Browse your configuration. Changes are disabled during vault validation.</span></div><span id="mode-badge" class="badge neutral">Preview</span></div>
+      <div id="overview" hidden></div>
+      <section id="list-card" class="card" aria-labelledby="table-heading">
+        <div class="card-heading"><div><h2 id="table-heading">Configured users</h2><span id="table-total" class="text-muted">Loading configuration…</span></div><div class="card-actions"><button id="create-entry" class="button primary" hidden>Add user</button><button id="export" class="button soft" disabled><svg class="icon"><use href="#i-download"/></svg>Export</button></div></div>
+        <div class="table-toolbar"><div class="search-field"><svg class="icon"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search users" aria-label="Search users"></div><div class="filter-field"><label for="permission-filter">Access</label><select id="permission-filter"><option value="all">All permissions</option><option value="rw">Read &amp; write</option><option value="ro">Read only</option><option value="none">No access</option></select></div></div>
+        <div class="table-wrap" id="table-wrap" tabindex="0" role="region" aria-labelledby="table-heading" aria-busy="true"><table id="data-table"><thead id="table-head"></thead><tbody id="table-body"></tbody></table><div id="empty-state" class="empty-state" hidden><div class="empty-icon"><svg class="icon"><use href="#i-search"/></svg></div><h3 id="empty-title">No results found</h3><p id="empty-description">Try a different search or filter.</p></div></div>
+        <div class="table-footer"><div class="page-size"><label for="page-size">Rows per page</label><select id="page-size"><option>10</option><option>25</option><option>50</option></select></div><span id="result-count" class="text-muted" role="status" aria-live="polite"></span><div class="pagination"><button id="page-prev" class="icon-button" aria-label="Previous page" disabled><svg class="icon flip"><use href="#i-arrow"/></svg></button><span id="page-number">1</span><button id="page-next" class="icon-button" aria-label="Next page" disabled><svg class="icon"><use href="#i-arrow"/></svg></button></div></div>
+      </section>
+      <footer class="page-footer"><span><a href="https://github.com/denMaier/unified-files">Unified Files source</a> <span aria-hidden="true">·</span> <a href="https://github.com/drakkan/sftpgo/tree/v2.7.6">SFTPGo v2.7.6 source</a> by Nicola Murino and contributors</span><span id="last-updated">Connecting…</span></footer>
+    </main>
+  </div>
+</div>
+<dialog id="details-dialog" aria-labelledby="details-title"><div class="dialog-header"><div><div class="eyebrow" id="details-kind">USER DETAILS</div><h2 id="details-title"></h2></div><button id="dialog-close" class="icon-button" aria-label="Close details"><svg class="icon"><use href="#i-close"/></svg></button></div><div id="details-content" class="dialog-content"></div><div class="dialog-footer"><button id="details-delete" class="button danger-soft" hidden>Remove</button><div class="dialog-actions"><button id="details-edit" class="button soft" hidden>Edit</button><button id="dialog-done" class="button primary">Done</button></div></div></dialog>
+<dialog id="editor-dialog" aria-labelledby="editor-title">
+  <form id="editor-form">
+    <div class="dialog-header"><div><div class="eyebrow" id="editor-kind">USER</div><h2 id="editor-title">Add user</h2></div><button id="editor-close" type="button" class="icon-button" aria-label="Close editor"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="dialog-content">
+      <div id="editor-fields">
+        <p id="editor-description" class="editor-description"></p>
+        <div id="editor-name-field" class="form-field"><label for="entry-name">Name</label><input id="entry-name" autocomplete="off" required maxlength="64"><p id="name-help" class="field-help"></p></div>
+        <div id="editor-password-field" class="form-field"><label for="entry-password">Password <span id="password-optional" class="text-muted">(leave blank to keep current)</span></label><div class="password-field"><input id="entry-password" type="password" autocomplete="new-password" minlength="12" maxlength="1024"><button id="entry-password-toggle" type="button" class="icon-button" aria-label="Show new password" aria-pressed="false"><svg class="icon"><use href="#i-eye"/></svg></button></div><div class="password-help"><span class="field-help">At least 12 characters.</span><button id="generate-password" type="button" class="text-button">Generate password</button></div></div>
+        <fieldset id="editor-oidc" class="grant-fieldset" hidden>
+          <legend>Pocket ID WebClient login</legend>
+          <div class="form-field"><label for="oidc-issuer">Issuer URL</label><input id="oidc-issuer" type="url" autocomplete="off" spellcheck="false" maxlength="2048" aria-describedby="oidc-help"></div>
+          <div class="form-field"><label for="oidc-subject">Subject ID</label><input id="oidc-subject" autocomplete="off" spellcheck="false" maxlength="255" aria-describedby="oidc-help"></div>
+          <p id="oidc-help" class="field-help">Copy the issuer (iss) and subject (sub) from the WebClient’s OIDC Data Preview in Pocket ID. Clear both fields to unlink.</p>
+        </fieldset>
+        <fieldset id="editor-grants" class="grant-fieldset"><legend id="grants-title">Folder permissions</legend><p class="field-help">Users only see folders they have access to.</p><div id="grant-fields" class="grant-fields"></div></fieldset>
+        <div id="delete-confirm-field" class="form-field" hidden><label for="delete-confirm">Type the name to confirm removal</label><input id="delete-confirm" autocomplete="off"></div>
+      </div>
+      <div id="editor-review" hidden><h3 class="detail-section-title review-title">Review your changes</h3><div id="review-summary" class="detail-list"></div><p class="detail-note">Applying changes briefly disconnects SMB clients and any running SFTP, WebDAV, and WebClient sessions. Reconnect after the change completes.</p><label class="confirm-check"><input id="apply-confirm" type="checkbox">I’m ready to disconnect file clients and apply these changes.</label></div>
+      <p id="editor-error" class="form-error" role="alert" hidden></p>
+      <p id="editor-progress" class="field-help" role="status" aria-live="polite" hidden>Applying configuration and reconnecting services…</p>
+    </div>
+    <div class="dialog-footer"><button id="editor-back" type="button" class="button secondary" hidden>Back</button><button id="editor-cancel" type="button" class="button secondary">Cancel</button><button id="editor-submit" type="submit" class="button primary">Review changes</button></div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

@@ -1,0 +1,57 @@
+# Local development fixture with Samba and upstream SFTPGo.
+services:
+  files:
+    build: {context: ., dockerfile: files/Dockerfile}
+    environment:
+      CONTROL_FIXTURE_MODE: "1" # public test input only; never enable in an LXC
+    volumes:
+      - ./state:/etc/control
+      - uid1000-data:/srv/files
+      - sftpgo-generated:/srv/control
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 445), 1).close()"]
+      interval: 1s
+      retries: 30
+
+  sftpgo:
+    ports:
+      - "127.0.0.1:18080:8080" # local WebClient test endpoint only
+    image: drakkan/sftpgo:v2.7.6
+    user: "1000:1000"
+    command: ["/bin/sh", "-c", "umask 0007; exec sftpgo serve"]
+    depends_on:
+      files: {condition: service_healthy}
+    volumes:
+      - uid1000-data:/srv/files
+      - sftpgo-generated:/srv/control:ro
+    environment:
+      # No user store on disk: users exist only as answers from the hook.
+      SFTPGO_DATA_PROVIDER__DRIVER: memory
+      # Folder list written by the control plane; reloaded on SIGHUP.
+      SFTPGO_DATA_PROVIDER__NAME: /srv/control/sftpgo-folders.json
+      SFTPGO_DATA_PROVIDER__EXTERNAL_AUTH_HOOK: http://files:8080/auth
+      # 0 = every auth method goes through the hook. With "1" (passwords only)
+      # SFTP fell back to keyboard-interactive against SFTPGo's cached user
+      # and let a user in while the control plane was down.
+      SFTPGO_DATA_PROVIDER__EXTERNAL_AUTH_SCOPE: "0"
+      SFTPGO_SFTPD__KEYBOARD_INTERACTIVE_AUTHENTICATION: "false"
+      # WebDAV caches users in-process (can't be disabled). With the hook set it
+      # still asks the hook per request, so this is only a backstop.
+      SFTPGO_WEBDAVD__CACHE__USERS__EXPIRATION_TIME: "1"
+      # WebClient only: all administration remains in the control plane.
+      SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_ADMIN: "false"
+      SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_CLIENT: "true"
+      SFTPGO_HTTPD__BINDINGS__0__ENABLE_REST_API: "false"
+      # 2 also checks each cookie against the current in-memory user signature.
+      SFTPGO_HTTPD__TOKEN_VALIDATION: "2"
+      SFTPGO_SFTPD__BINDINGS__0__PORT: "2022"
+      SFTPGO_WEBDAVD__BINDINGS__0__PORT: "10080"
+
+  client:
+    build: {context: ., dockerfile: client.Dockerfile}
+    depends_on: [files, sftpgo]
+    command: sleep infinity
+
+volumes:
+  uid1000-data:
+  sftpgo-generated:
