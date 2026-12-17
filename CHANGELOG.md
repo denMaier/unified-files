@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0 (2026-12-14)
+
+
+### Features
+
+* automate dependency updates and releases ([#2](https://github.com/denMaier/unified-files/issues/2)) ([d643ef5](https://github.com/denMaier/unified-files/commit/d643ef569789b13650e3778a148b6d3adebca594))
+
+
+### Bug Fixes
+
+* **deps:** bump the go group in /control with 2 updates ([#4](https://github.com/denMaier/unified-files/issues/4)) ([3bbd676](https://github.com/denMaier/unified-files/commit/3bbd676a1cdfaf94c8822fcc4438dd223d0e3305))
+* **deps:** bump the go group in /control with 3 updates ([#8](https://github.com/denMaier/unified-files/issues/8)) ([f42b7b5](https://github.com/denMaier/unified-files/commit/f42b7b5654e95686f0381c137365277899aa1b9c))
+* **deps:** require Go 1.27.5 ([#9](https://github.com/denMaier/unified-files/issues/9)) ([b9f57cf](https://github.com/denMaier/unified-files/commit/b9f57cfc64e4ab0ac779a62ccdfa0eb17372f8e3))
