@@ -136,7 +136,7 @@ func TestAdminCookieLogoutAndExpiry(t *testing.T) {
 	}
 	cookie, _ = loginAdmin(t, handler)
 	a.mu.Lock()
-	a.sessions[cookie.Value] = adminSession{"csrf", time.Now().Add(-time.Second)}
+	a.sessions[cookie.Value] = adminSession{CSRF: "csrf", Expires: time.Now().Add(-time.Second)}
 	a.mu.Unlock()
 	if response := adminRequest(handler, "GET", "/api/state", "", cookie, ""); response.Code != 401 {
 		t.Fatal(response.Code)

@@ -30,9 +30,17 @@ peer IP and allow browser traffic only through the HTTPS frontend. Direct TLS al
 
 With the drop-in installed, run `systemctl daemon-reload` and restart
 `unified-admin`. Open the public URL, sign in using the approved Pocket ID
-identity, and verify that the other file identity is denied. Verify that
-sign-out returns to the login screen. Admin sign-out revokes the application
-session. Switch accounts in Pocket ID or use separate browser profiles to test
+identity, and verify that the other file identity is denied. Admin sign-out revokes the application session and then, when the provider
+publishes an `end_session_endpoint`, ends the Pocket ID session too, which signs
+the browser out of the provider's other apps. Add
+`https://admin.example.com/` to the client's logout callback URLs so Pocket ID
+returns to the login screen.
+
+For the reverse direction, set the client's back-channel logout URL to
+`https://admin.example.com/auth/backchannel-logout`. When the Pocket ID session
+ends, for example by signing out in another app, Pocket ID posts a signed logout
+token there and the admin sessions of that Pocket ID session end at once.
+Sessions live in memory, so a restart ends them all. Switch accounts in Pocket ID or use separate browser profiles to test
 another identity.
 
 OIDC mode exposes only the OIDC sign-in route and checks the configured HTTPS

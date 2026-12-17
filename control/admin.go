@@ -45,6 +45,9 @@ type adminCredentials struct {
 type adminSession struct {
 	CSRF    string
 	Expires time.Time
+	// Set for OIDC sign-ins: back-channel logout ends the session by SID or Subject,
+	// and logout passes IDToken to the provider as a hint.
+	Subject, SID, IDToken string
 }
 
 type adminAttempt struct {
@@ -224,7 +227,7 @@ func (a *adminServer) login(w http.ResponseWriter, r *http.Request) {
 		adminError(w, 401, "The username or password is incorrect.")
 		return
 	}
-	session, ok := a.issueSession(w, r)
+	session, ok := a.issueSession(w, r, adminSession{})
 	if ok {
 		a.mu.Lock()
 		delete(a.attempts, host)
@@ -233,10 +236,12 @@ func (a *adminServer) login(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (a *adminServer) issueSession(w http.ResponseWriter, r *http.Request) (adminSession, bool) {
+// issueSession starts a session for identity, which carries the OIDC fields if any
+func (a *adminServer) issueSession(w http.ResponseWriter, r *http.Request, identity adminSession) (adminSession, bool) {
 	now := time.Now()
 	token := rand.Text()
-	session := adminSession{rand.Text(), now.Add(sessionLifetime)}
+	session := identity
+	session.CSRF, session.Expires = rand.Text(), now.Add(sessionLifetime)
 	a.mu.Lock()
 	for token, existing := range a.sessions {
 		if now.After(existing.Expires) {
@@ -272,6 +277,11 @@ func (a *adminServer) logout(w http.ResponseWriter, r *http.Request) {
 	delete(a.sessions, token)
 	a.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: a.sessionCookie(), Value: "", Path: "/", HttpOnly: true, Secure: adminHTTPS(r), SameSite: http.SameSiteStrictMode, MaxAge: -1})
+	// Ending the provider session too signs the browser out of its other apps
+	if redirect := a.oidc.endSessionURL(session); redirect != "" {
+		adminJSON(w, 200, map[string]any{"ok": true, "redirect": redirect})
+		return
+	}
 	adminJSON(w, 200, map[string]bool{"ok": true})
 }
 
@@ -326,6 +336,7 @@ func (a *adminServer) handler() http.Handler {
 	} else {
 		mux.HandleFunc("GET /auth/login", a.oidcLogin)
 		mux.HandleFunc("GET /auth/callback", a.oidcCallback)
+		mux.HandleFunc("POST /auth/backchannel-logout", a.backchannelLogout)
 	}
 	mux.HandleFunc("POST /api/logout", a.logout)
 	mux.HandleFunc("GET /api/session", func(w http.ResponseWriter, r *http.Request) {

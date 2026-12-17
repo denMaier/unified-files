@@ -95,7 +95,12 @@
   });
   $('logout').addEventListener('click', async () => {
     $('logout').disabled = true;
-    try { await api('logout', {method:'POST', body:'{}'}); signedOut(); }
+    try {
+      const result = await api('logout', {method:'POST', body:'{}'});
+      // With single sign-on, also end the provider session, which signs out its other apps
+      if (result && typeof result.redirect === 'string' && result.redirect.startsWith('https://')) { location.assign(result.redirect); return; }
+      signedOut();
+    }
     catch (error) { toast(error.message); }
     finally { $('logout').disabled = false; }
   });
