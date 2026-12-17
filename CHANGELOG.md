@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/denMaier/unified-files/compare/v0.1.0...v0.2.0) (2026-12-17)
+
+
+### Features
+
+* **admin:** sign out of the provider and accept back-channel logout ([#10](https://github.com/denMaier/unified-files/issues/10)) ([4833b61](https://github.com/denMaier/unified-files/commit/4833b61677b900309ac22ceee6341a3260310f78))
+
 ## 0.1.0 (2026-12-14)
 
 
